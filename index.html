@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Siswa - ASAT MI SETROJENAR</title>
+    <style>
+        :root { --primary: #2c3e50; --secondary: #3498db; --success: #27ae60; --danger: #e74c3c; --light: #ecf0f1; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; margin: 0; }
+        .container { max-width: 1000px; margin: auto; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 350px; margin: 50px auto; text-align: center; }
+        input[type="text"], input[type="number"], textarea { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 5px; box-sizing: border-box; font-family: inherit; }
+        textarea { height: 100px; resize: vertical; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-start { background: var(--success); color: white; }
+        #exam-page, #result-page { display: none; }
+        .header-exam { display: flex; justify-content: space-between; align-items: center; background: white; padding: 15px; border-bottom: 3px solid var(--secondary); position: sticky; top: 0; z-index: 100; }
+        .main-content { display: grid; grid-template-columns: 1fr 300px; gap: 20px; margin-top: 20px; }
+        .soal-box { background: white; padding: 30px; border-radius: 10px; min-height: 400px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; background: white; padding: 15px; border-radius: 10px; height: fit-content; position: sticky; top: 80px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .nav-item { padding: 8px; text-align: center; border: 1px solid #ddd; cursor: pointer; border-radius: 5px; font-size: 14px; }
+        .nav-item.active { background: var(--secondary); color: white; border-color: var(--secondary); }
+        .nav-item.done { background: var(--success); color: white; border-color: var(--success); }
+        .action-btns { display: flex; justify-content: space-between; margin-top: 30px; gap: 10px; }
+        .btn-prev { background: #95a5a6; color: white; width: auto; flex: 1; }
+        .btn-next { background: var(--secondary); color: white; width: auto; flex: 1; }
+        .timer { font-size: 20px; font-weight: bold; color: var(--danger); }
+        .bacaan { background: #fff8e1; padding: 15px; border-left: 5px solid #ffc107; margin-bottom: 20px; text-align: left; font-size: 0.95em; line-height: 1.6; }
+        .soal-img { max-width: 100%; height: auto; border-radius: 8px; margin: 15px 0; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- LOGIN SISWA -->
+    <div id="login-page">
+        <div class="card">
+            <img src="https://i.ibb.co/VpXm8vS/logo-mi.png" alt="Logo" style="width: 80px; margin-bottom: 10px;"> <!-- Opsional: Tambahkan logo sekolah -->
+            <h2>Login Siswa</h2>
+            <p>MI SETROJENAR <br> ASAT Tahun 2026</p>
+            <input type="text" id="s_nama" placeholder="Nama Lengkap Siswa">
+            <input type="number" id="s_absen" placeholder="Nomor Absen">
+            <button class="btn-start" onclick="mulaiUjian()">MULAI UJIAN</button>
+        </div>
+    </div>
+
+    <!-- HALAMAN UJIAN -->
+    <div id="exam-page">
+        <div class="header-exam">
+            <div><strong>Siswa:</strong> <span id="display-nama"></span> (<span id="display-absen"></span>)</div>
+            <div class="timer">Sisa Waktu: <span id="time-left">60:00</span></div>
+        </div>
+        <div class="main-content">
+            <div class="soal-box">
+                <div id="bacaan-container" class="bacaan" style="display:none;">
+                    <strong>Teks Bacaan:</strong><br>
+                    Di kelas, siswa belajar menyanyikan lagu daerah dengan judul “Ampar-Ampar Pisang”. Lagu tersebut dinyanyikan dengan tempo agak cepat dan suasana gembira. Saat latihan, guru mengingatkan siswa untuk memperhatikan tempo dan dinamika agar lagu terdengar indah. Beberapa siswa memainkan alat musik seperti angklung dan drum untuk mengiringi lagu.
+                </div>
+                <div id="soal-content"></div>
+                <div class="action-btns">
+                    <button id="btn-prev" class="btn-prev" onclick="changeSoal(-1)">Kembali</button>
+                    <button id="btn-next" class="btn-next" onclick="changeSoal(1)">Berikutnya</button>
+                    <button id="btn-finish" style="display:none; background:var(--danger); color:white;" onclick="konfirmasiSelesai()">Selesai & Kirim Ujian</button>
+                </div>
+            </div>
+            <div>
+                <h4 style="margin-top:0;">Navigasi Soal</h4>
+                <div class="nav-grid" id="nav-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SELESAI -->
+    <div id="result-page" style="text-align:center;">
+        <div class="card" style="width: 500px;">
+            <h1>Ujian Terkirim!</h1>
+            <p>Terima kasih telah mengerjakan ujian dengan jujur.</p>
+            <div style="background: var(--light); padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <p>Skor Sementara (Pilihan Ganda):</p>
+                <h2 id="final-score" style="font-size: 50px; color: var(--success); margin: 0;">0</h2>
+                <small>*Isian dan Esai akan diperiksa oleh guru.</small>
+            </div>
+            <button class="btn-start" onclick="location.reload()">KELUAR</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DATA SOAL LENGKAP 1-40
+    const soalData = [
+        // PG 1-25
+        { id: 1, type: 'pg', q: "Tempo yang digunakan dalam lagu “Ampar-Ampar Pisang” sesuai teks adalah ....", options: ["Lambat", "Sedang", "Agak cepat", "Sangat lambat"], ans: "C" },
+        { id: 2, type: 'pg', q: "Suasana lagu tersebut sesuai teks adalah ....", options: ["Sedih", "Gembira", "Menegangkan", "Marah"], ans: "B" },
+        { id: 3, type: 'pg', q: "Alat musik yang digunakan untuk mengiringi lagu dalam teks adalah ....", options: ["Gitar dan piano", "Angklung dan drum", "Biola dan seruling", "Pianika dan keyboard"], ans: "B" },
+        { id: 4, type: 'pg', q: "Guru mengingatkan siswa untuk memperhatikan ....", options: ["Warna baju", "Tempo dan dinamika", "Jumlah siswa", "Tinggi badan"], ans: "B" },
+        { id: 5, type: 'pg', q: "Fungsi alat musik dalam teks tersebut adalah ....", options: ["Menghias ruangan", "Mengiringi lagu", "Bermain saja", "Membuat suara keras"], ans: "B" },
+        { id: 6, type: 'pg', q: "Contoh dari lagu populer (pop) adalah ....", options: ["Indonesia Raya", "Cinta Untuk Mama", "Padamu Negeri", "Apuse"], ans: "B" },
+        { id: 7, type: 'pg', q: "Lagu daerah yang berasal dari daerah Tapanuli, Sumatra Utara adalah ....", options: ["Rambadia", "Ampar-Ampar Pisang", "Gambang Suling", "Lir-Ilir"], ans: "A" },
+        { id: 8, type: 'pg', q: "Lagu Ondel-Ondel merupakan contoh lagu daerah yang berasal dari ....", options: ["Jawa Barat", "Jakarta", "Jawa Timur", "Sumatra Selatan"], ans: "B" },
+        { id: 9, type: 'pg', q: "Dalam acara kesenian hiburan pernikahan adat Betawi, lagu yang sering ditampilkan adalah ....", options: ["Ondel-Ondel", "Cicak-Cicak di Dinding", "Tokecang", "Suwe Ora Jamu"], ans: "A" },
+        { id: 10, type: 'pg', q: "Lagu daerah dari Papua Barat yang menceritakan tentang seorang perempuan cantik di sebuah desa adalah ....", options: ["Rambadia", "Ondel-Ondel", "Sajojo", "Panon Hideung"], ans: "C" },
+        { id: 11, type: 'pg', q: "Lagu yang bertemakan patriotisme, kepahlawanan, dan semangat perjuangan adalah ....", options: ["Lagu Pop", "Lagu Daerah", "Lagu Islami", "Lagu Wajib"], ans: "D" },
+        { id: 12, type: 'pg', q: "Sebutan bagi orang yang memimpin aba-aba dalam bernyanyi paduan suara adalah ....", options: ["Ketua", "Komandan", "Kapten", "Dirigen"], ans: "D" },
+        { id: 13, type: 'pg', q: "Tanda dinamika yang menggambarkan bunyi sangat lembut adalah ....", options: ["Pianissimo (pp)", "Piano (p)", "Forte (f)", "Mezzoforte (mf)"], ans: "A" },
+        { id: 14, type: 'pg', q: "Bila dalam sebuah lagu terdapat tanda dinamika Mezzopiano menunjukkan bahwa lagu tersebut harus dinyanyikan dengan ....", options: ["Keras", "Agak lembut", "Agak keras", "Sangat keras"], ans: "B" },
+        { id: 15, type: 'pg', q: "Tahapan pertama dalam menciptakan sebuah lagu adalah ....", options: ["Membuat judul", "Menentukan tema", "Membuat lirik", "Membuat melodi"], ans: "B" },
+        { id: 16, type: 'pg', q: "Susunan lagu atau rangkaian yang ada di dalam sebuah lagu disebut ....", options: ["Intro", "Struktur lagu", "Bait", "Coda"], ans: "B" },
+        { id: 17, type: 'pg', q: "Pengertian Coda/Ending dalam sebuah lagu adalah ....", options: ["Bagian terpenting dari lagu", "Pengulangan nada", "Bagian akhir atau berakhirnya sebuah lagu", "Bagian kosong dari sebuah lagu"], ans: "C" },
+        { id: 18, type: 'pg', q: "Orang yang bertugas membuat susunan acara dari mulainya acara sampai berakhirnya acara disebut ....", options: ["Penanggung jawab", "Ketua", "Seksi acara", "Bendahara"], ans: "C" },
+        { id: 19, type: 'pg', q: "Langkah terakhir setelah acara pagelaran selesai adalah ....", options: ["Evaluasi", "Menghitung keuntungan", "Menentukan tema pagelaran", "Menentukan waktu pagelaran"], ans: "A" },
+        { id: 20, type: 'pg', q: "Hal terakhir yang perlu dilakukan dalam menciptakan sebuah lagu adalah ....", options: ["Menentukan tema", "Membuat lirik", "Membuat melodi", "Merekam lagu"], ans: "D" },
+        { id: 21, type: 'pg', q: "Panitia yang bertugas membuat dan menyebarluaskan gambar poster (seperti pada gambar) adalah ....", options: ["Seksi peralatan", "Seksi dokumentasi dan publikasi", "Seksi acara", "Seksi ticketing"], ans: "B", img: "https://i.ibb.co/L6V25Vv/Whats-App-Image-2024-11-20-at-06-38-08.jpg" },
+        { id: 22, type: 'pg', q: "Berikut ini adalah merupakan fungsi dari sebuah pagelaran seni musik, kecuali ....", options: ["Media kritik", "Media hiburan", "Media berekspresi diri", "Media apresiasi"], ans: "A" },
+        { id: 23, type: 'pg', q: "Tugas dari dari seksi Layout panggung adalah ....", options: ["Mengundang penonton", "Menyebarkan informasi pagelaran", "Mengatur tata letak panggung", "Membagikan tiket"], ans: "C" },
+        { id: 24, type: 'pg', q: "Seksi yang bertugas mengatur pencahayaan dan permainan lampu dalam pagelaran adalah ....", options: ["Seksi konsumsi", "Seksi Lighting", "Seksi layout panggung", "Seksi peralatan"], ans: "B" },
+        { id: 25, type: 'pg', q: "Orang yang paling memiliki tanggung jawab paling besar dalam sebuah pagelaran adalah ....", options: ["Ketua", "Penanggung jawab", "Seksi acara", "Sekretaris"], ans: "B" },
+
+        // ISIAN 26-35
+        { id: 26, type: 'isian', q: "Tanda dinamika yang menggambarkan bunyi sangat lembut adalah ...." },
+        { id: 27, type: 'isian', q: "Lagu Soleram merupakan lagu daerah yang berasal dari ...." },
+        { id: 28, type: 'isian', q: "Lagu Hari Merdeka termasuk jenis lagu ...." },
+        { id: 29, type: 'isian', q: "Berasal dari daerah manakah lagu Sajojo?" },
+        { id: 30, type: 'isian', q: "Sebuah musik yang diciptakan dengan menambahkan atau menggunakan lirik atau syair disebut ...." },
+        { id: 31, type: 'isian', q: "Pencipta lagu wajib nasional Indonesia Raya adalah ...." },
+        { id: 32, type: 'isian', q: "Lagu populer atau lagu masa kini yang beredar di kalangan masyarakat umum disebut lagu ...." },
+        { id: 33, type: 'isian', q: "Bagian terkecil dari dari sebuah melodi adalah ...." },
+        { id: 34, type: 'isian', q: "Bagian lagu yang dinyanyikan dengan adanya pengulangan disebut ...." },
+        { id: 35, type: 'isian', q: "Bagian akhir atau berakhirnya sebuah lagu disebut ...." },
+
+        // ESAI 36-40
+        { id: 36, type: 'esai', q: "Sebutkan ciri-ciri lagu anak-anak!" },
+        { id: 37, type: 'esai', q: "Apa yang dimaksud dengan lagu daerah?" },
+        { id: 38, type: 'esai', q: "Sebutkan 3 (tiga) lagu Wajib Nasional!" },
+        { id: 39, type: 'esai', q: "Apa yang dimaksud dengan Interlude dalam sebuah struktur lagu?" },
+        { id: 40, type: 'esai', q: "Apa tugas dari seksi acara dalam sebuah pertunjukan seni?" }
+    ];
+
+    let currentIdx = 0, userAnswers = {}, timeLeft = 3600, timerInterval, userData = {};
+
+    function mulaiUjian() {
+        userData.nama = document.getElementById('s_nama').value;
+        userData.absen = document.getElementById('s_absen').value;
+        if (!userData.nama || !userData.absen) return alert("Harap isi Nama dan Nomor Absen!");
+
+        document.getElementById('display-nama').innerText = userData.nama;
+        document.getElementById('display-absen').innerText = userData.absen;
+        document.getElementById('login-page').style.display = 'none';
+        document.getElementById('exam-page').style.display = 'block';
+
+        initNav(); renderSoal(); startTimer();
+    }
+
+    function startTimer() {
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            let mins = Math.floor(timeLeft/60), secs = timeLeft%60;
+            document.getElementById('time-left').innerText = `${mins}:${secs<10?'0':''}${secs}`;
+            if (timeLeft <= 0) { clearInterval(timerInterval); alert("WAKTU HABIS! Data akan otomatis terkirim."); hitungNilai(); }
+        }, 1000);
+    }
+
+    function initNav() {
+        const grid = document.getElementById('nav-grid');
+        grid.innerHTML = soalData.map((_, i) => `<div class="nav-item" id="nav-${i}" onclick="jumpSoal(${i})">${i+1}</div>`).join('');
+    }
+
+    function renderSoal() {
+        const s = soalData[currentIdx];
+        
+        // Tampilkan bacaan khusus soal 1-4
+        document.getElementById('bacaan-container').style.display = (s.id >= 1 && s.id <= 4) ? 'block' : 'none';
+        
+        let html = `<h3>Soal Nomor ${s.id}</h3><p style="font-size:1.1em;">${s.q}</p>`;
+        
+        // Tampilkan gambar jika ada (khusus no 21)
+        if(s.img) {
+            html += `<img src="${s.img}" class="soal-img" alt="Gambar Soal">`;
+        }
+
+        if(s.type === 'pg') {
+            s.options.forEach((opt, i) => {
+                const char = String.fromCharCode(65 + i);
+                html += `<label style="display:block; margin:12px 0; cursor:pointer; padding:10px; border:1px solid #eee; border-radius:5px;">
+                            <input type="radio" name="q" value="${char}" ${userAnswers[s.id]===char?'checked':''} onchange="saveAns(${s.id},'${char}')"> 
+                            <strong>${char}.</strong> ${opt}
+                         </label>`;
+            });
+        } else if(s.type === 'isian') {
+            html += `<input type="text" placeholder="Ketik jawaban singkat di sini..." value="${userAnswers[s.id] || ''}" oninput="saveAns(${s.id}, this.value)">`;
+        } else {
+            html += `<textarea placeholder="Ketik jawaban esai lengkap di sini..." oninput="saveAns(${s.id}, this.value)">${userAnswers[s.id] || ''}</textarea>`;
+        }
+
+        document.getElementById('soal-content').innerHTML = html;
+        
+        // Atur tombol
+        document.getElementById('btn-prev').style.visibility = currentIdx === 0 ? 'hidden' : 'visible';
+        document.getElementById('btn-next').style.display = currentIdx === soalData.length-1 ? 'none' : 'block';
+        document.getElementById('btn-finish').style.display = currentIdx === soalData.length-1 ? 'block' : 'none';
+        
+        // Update Navigasi Aktif
+        document.querySelectorAll('.nav-item').forEach((el, i) => {
+            el.classList.toggle('active', i === currentIdx);
+        });
+    }
+
+    function saveAns(id, val) {
+        userAnswers[id] = val;
+        if(val !== "") {
+            document.getElementById(`nav-${currentIdx}`).classList.add('done');
+        } else {
+            document.getElementById(`nav-${currentIdx}`).classList.remove('done');
+        }
+    }
+
+    function jumpSoal(i) { currentIdx = i; renderSoal(); }
+    function changeSoal(n) { currentIdx += n; renderSoal(); }
+
+    function konfirmasiSelesai() { 
+        let blmDawab = soalData.length - Object.keys(userAnswers).filter(k => userAnswers[k] !== "").length;
+        let pesan = blmDawab > 0 ? `Masih ada ${blmDawab} soal belum diisi. ` : "";
+        if(confirm(pesan + "Yakin ingin menyelesaikan ujian?")) hitungNilai(); 
+    }
+
+    function hitungNilai() {
+        clearInterval(timerInterval);
+        let benarPG = 0;
+        let totalPG = 0;
+        
+        // Hitung skor hanya untuk PG (otomatis)
+        soalData.forEach(s => { 
+            if(s.type === 'pg') {
+                totalPG++;
+                if(userAnswers[s.id] === s.ans) benarPG++; 
+            }
+        });
+        
+        let skorPG = Math.round((benarPG/totalPG)*100);
+
+        // KIRIM DATA KE LOCAL STORAGE (SINKRON KE GURU)
+        let rekap = JSON.parse(localStorage.getItem('rekap_asat') || "[]");
+        rekap.push({ 
+            ...userData, 
+            nilai: skorPG, 
+            jawaban: userAnswers, 
+            tanggal: new Date().toLocaleString() 
+        });
+        localStorage.setItem('rekap_asat', JSON.stringify(rekap));
+
+        document.getElementById('exam-page').style.display = 'none';
+        document.getElementById('result-page').style.display = 'block';
+        document.getElementById('final-score').innerText = skorPG;
+    }
+</script>
+</body>
+</html>
